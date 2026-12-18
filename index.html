@@ -119,6 +119,19 @@ section{padding:104px 0}
  .js .sport a.zeig.da{transition:opacity .8s cubic-bezier(.2,.7,.2,1) var(--d,0s),transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s}
 }
 
+/* Titelbereich: Text links, Handy rechts, App-Store-Abzeichen statt Textknopf */
+.badge{display:inline-block;line-height:0;border-radius:10px;transition:transform .2s}
+.badge img{height:56px;width:auto}
+.badge:hover{transform:translateY(-2px)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:56px;align-items:end}
+.hero h1{font-size:clamp(44px,6.3vw,90px)}
+.hero small{line-height:1.35}
+.hphone{margin-bottom:-190px}
+.hphone .phone{width:300px;border-color:#05070B;box-shadow:0 0 0 1px rgba(255,255,255,.16),0 40px 80px rgba(0,0,0,.5)}
+@media (prefers-reduced-motion:no-preference){
+ .js .hphone{opacity:0;animation:auf 1.1s cubic-bezier(.2,.7,.2,1) .45s forwards}
+}
+
 footer{padding:36px 0 52px;color:var(--muted);font-size:15px}
 footer nav{display:flex;flex-wrap:wrap;gap:8px 26px;margin-bottom:14px}
 
@@ -131,7 +144,9 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 26px;margin-bottom:14px}
  .zahl{grid-template-columns:1fr;gap:10px}
  .preise{grid-template-columns:1fr}
  header.top .btn{display:none}
- .hero .wrap{padding-bottom:48px}
+ .hero .wrap{padding-bottom:0;grid-template-columns:1fr;gap:44px}
+ .hphone{margin-bottom:0;height:330px}
+ .hphone .phone{width:250px}
 }
 </style>
 </head>
@@ -146,12 +161,15 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 26px;margin-bottom:14px}
 <div class="hero foto">
  <div class="bg"></div>
  <div class="wrap">
-  <h1>Ein Plan für alle<br>deine Sportarten.</h1>
-  <p class="sub">Gebaut auf Studien, nicht auf Bauchgefühl.</p>
-  <div class="row">
-   <a class="btn light" href="https://apps.apple.com/de/app/id6835278186">Kostenlos im App Store laden</a>
-   <small>Für iPhone. Kostenfrei starten.</small>
+  <div class="htxt">
+   <h1>Ein Plan für alle<br>deine Sportarten.</h1>
+   <p class="sub">Gebaut auf Studien, nicht auf Bauchgefühl.</p>
+   <div class="row">
+    <a class="badge" href="https://apps.apple.com/de/app/id6835278186"><img src="assets/app-store-badge.svg" alt="Laden im App Store" width="168" height="56"></a>
+    <small>Die Trainings-App fürs iPhone.<br>Kostenfrei starten.</small>
+   </div>
   </div>
+  <div class="hphone"><div class="phone"><img src="assets/app-woche.webp" alt="Die Wochenansicht in der IronMiles-App" width="624" height="1349"></div></div>
  </div>
 </div>
 
@@ -251,7 +269,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 26px;margin-bottom:14px}
  <div class="wrap">
   <h2>Plane deine nächste Woche.</h2>
   <p>Der Fragebogen dauert ein paar Minuten. Danach steht dein Plan.</p>
-  <a class="btn light" href="https://apps.apple.com/de/app/id6835278186">Kostenlos im App Store laden</a>
+  <a class="badge" href="https://apps.apple.com/de/app/id6835278186"><img src="assets/app-store-badge.svg" alt="Laden im App Store" width="168" height="56"></a>
  </div>
 </div>
 </main>
@@ -273,11 +291,11 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 26px;margin-bottom:14px}
  var d=document,r=d.documentElement;
  if(!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  r.classList.add('js');
- var els=d.querySelectorAll('.intro,.sport a,.feat .txt,.phone,.dark h2,.dark .lead,.zahl,main>section:not(.soft):not(.dark) h2,.preis,.ende h2,.ende p,.ende .btn');
+ var els=d.querySelectorAll('.intro,.sport a,.feat .txt,.feat .phone,.dark h2,.dark .lead,.zahl,main>section:not(.soft):not(.dark) h2,.preis,.ende h2,.ende p,.ende .badge');
  els.forEach(function(e){
   e.classList.add('zeig');
   var i=Array.prototype.indexOf.call(e.parentNode.children,e);
-  if(e.matches('.sport a,.zahl,.preis,.ende p,.ende .btn'))e.style.setProperty('--d',(i*0.12)+'s');
+  if(e.matches('.sport a,.zahl,.preis,.ende p,.ende .badge'))e.style.setProperty('--d',(i*0.12)+'s');
  });
  function zaehl(b){
   var t=b.firstChild,ziel=parseInt(t.nodeValue,10),s=null;
