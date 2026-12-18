@@ -3,21 +3,197 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rechtliches – IronMiles</title>
+<title>IronMiles – Ein Trainingsplan für alle deine Sportarten</title>
+<meta name="description" content="IronMiles plant Kraft, Laufen, Rad und Hyrox in einer Woche. Hinter jeder Planungsregel steht eine Studie, und dein Essen richtet sich nach dem Training des Tages. Für iPhone.">
+<meta name="apple-itunes-app" content="app-id=6835278186">
+<meta property="og:type" content="website">
+<meta property="og:title" content="IronMiles – Ein Plan für alle deine Sportarten">
+<meta property="og:description" content="Kraft, Laufen, Rad und Hyrox in einem Wochenplan, abgestimmt nach aktueller Sportwissenschaft.">
+<meta property="og:image" content="https://jankoeai.github.io/fitplan-legal2/assets/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0B0F19">
+<link rel="icon" href="assets/icon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preload" href="assets/plex-700Bold.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-:root{--bg:#f6f5f1;--text:#1d2430;--muted:#5d6470;--link:#1f4e79}
-@media (prefers-color-scheme:dark){:root{--bg:#12161c;--text:#e8e6e1;--muted:#a3a8b0;--link:#8fb8e6}}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 "IBM Plex Sans",-apple-system,"Segoe UI",sans-serif}
-main{max-width:720px;margin:0 auto;padding:32px 16px 72px}h1{font-size:28px;margin:0 0 16px}a{color:var(--link)}p{color:var(--muted)}
+@font-face{font-family:"IBM Plex Sans";font-weight:400;font-display:swap;src:url(assets/plex-400Regular.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Sans";font-weight:600;font-display:swap;src:url(assets/plex-600SemiBold.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Sans";font-weight:700;font-display:swap;src:url(assets/plex-700Bold.woff2) format("woff2")}
+:root{--bg:#0B0F19;--card:#131A2A;--line:#232C42;--text:#F4F6FB;--muted:#A3AEC4;--kraft:#B79CFF;--lauf:#FF9A52;--rad:#5CC8F5;--ok:#5FE0B0}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:400 18px/1.6 "IBM Plex Sans",-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+header{display:flex;align-items:center;justify-content:space-between;padding:22px 0}
+.logo{display:flex;align-items:center;gap:12px;font-weight:600;font-size:20px;text-decoration:none}
+.logo img{width:40px;height:40px;border-radius:10px}
+.btn{display:inline-flex;align-items:center;gap:10px;height:54px;padding:0 28px;border-radius:27px;background:linear-gradient(90deg,#8B5CF6,#4F8CFF);color:#fff;font-weight:600;font-size:18px;text-decoration:none;white-space:nowrap}
+.btn:hover{filter:brightness(1.08)}
+.btn:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.btn.small{height:42px;padding:0 20px;font-size:16px}
+.hero{position:relative;overflow:hidden;background:radial-gradient(700px 520px at 12% 0%,rgba(139,92,246,.32),transparent 65%),radial-gradient(800px 600px at 100% 90%,rgba(14,165,233,.22),transparent 65%)}
+.hero .grid{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;padding:36px 0 0}
+h1{font-weight:700;font-size:clamp(40px,6.2vw,72px);line-height:1.05;letter-spacing:-.02em;margin:0 0 22px}
+h1 span{color:var(--kraft)}
+.lead{font-size:clamp(18px,2vw,22px);color:var(--muted);max-width:34em;margin:0 0 30px}
+.note{font-size:15px;color:var(--muted);margin:14px 0 0}
+.phone,.feature img{display:block;width:100%;max-width:380px;margin:0 auto;height:auto;aspect-ratio:618/820;object-fit:cover;object-position:top;border-radius:32px;border:1px solid var(--line);box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.hero .grid{padding-bottom:64px}
+section{padding:84px 0}
+h2{font-weight:700;font-size:clamp(30px,4vw,46px);line-height:1.12;letter-spacing:-.015em;margin:0 0 18px}
+.kicker{font-weight:600;font-size:14px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin:0 0 14px}
+.apps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:34px}
+.app{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+.app b{display:block;font-weight:600;font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.app p{margin:0;font-weight:600;font-size:21px;line-height:1.25}
+.k{color:var(--kraft)}.l{color:var(--lauf)}.r{color:var(--rad)}.g{color:var(--ok)}
+.feature{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;padding:56px 0}
+.feature:nth-of-type(even) .txt{order:2}
+.feature p{color:var(--muted);margin:0 0 14px;max-width:32em}
+.rules{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:34px}
+.rule{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px}
+.rule h3{font-weight:600;font-size:21px;line-height:1.25;margin:0 0 10px}
+.rule p{margin:0;color:var(--muted);font-size:16px}
+.rule small{display:block;margin-top:14px;color:var(--ok);font-size:14px}
+.band{background:var(--card);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.cols{display:grid;grid-template-columns:repeat(2,1fr);gap:40px}
+.cols ul{margin:14px 0 0;padding-left:20px;color:var(--muted)}
+.cols li{margin:6px 0}
+.cta{text-align:center}
+.cta p{color:var(--muted);max-width:34em;margin:0 auto 28px}
+footer{border-top:1px solid var(--line);padding:32px 0 48px;color:var(--muted);font-size:15px}
+footer nav{display:flex;flex-wrap:wrap;gap:8px 24px;margin-bottom:12px}
+@media (max-width:820px){
+ .hero .grid,.feature,.cols{grid-template-columns:1fr}
+ .phone,.feature img{max-width:300px}
+ .feature:nth-of-type(even) .txt{order:0}
+ .apps,.rules{grid-template-columns:1fr}
+ section{padding:60px 0}.feature{padding:36px 0;gap:28px}
+ header .btn{display:none}
+}
 </style>
 </head>
-<body><main>
-<h1>IronMiles</h1>
-<ul>
-<li><a href="datenschutz.html">Datenschutzerklärung</a></li>
-<li><a href="impressum.html">Impressum</a></li>
-<li><a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">Nutzungsbedingungen (Lizenzvertrag von Apple)</a></li>
-</ul>
-<p>Kontakt: fitness@koesterjan.de</p>
-</main></body>
+<body>
+<div class="hero">
+ <div class="wrap">
+  <header>
+   <a class="logo" href="./"><img src="assets/icon.png" alt="" width="40" height="40">IronMiles</a>
+   <a class="btn small" href="https://apps.apple.com/de/app/id6835278186">Im App Store laden</a>
+  </header>
+  <div class="grid">
+   <div>
+    <h1>Ein Plan für alle <span>deine Sportarten.</span></h1>
+    <p class="lead">IronMiles plant Kraft, Laufen, Rad und Hyrox gemeinsam in einer Woche und stimmt sie nach aktueller Sportwissenschaft aufeinander ab. So bremst kein Training das andere aus.</p>
+    <a class="btn" href="https://apps.apple.com/de/app/id6835278186">Kostenlos im App Store laden</a>
+    <p class="note">Für iPhone. Die Planung mit allen Regeln ist kostenlos, ein Konto brauchst du nicht.</p>
+   </div>
+   <img class="phone" src="assets/shot-1.webp" width="618" height="1156" alt="Wochenplan in IronMiles mit Kraft, Laufen und Rad nebeneinander">
+  </div>
+ </div>
+</div>
+
+<main>
+<section>
+ <div class="wrap">
+  <p class="kicker">Das Problem</p>
+  <h2>Drei Apps, und keine kennt die anderen.</h2>
+  <p class="lead">Wer läuft und Kraft trainiert, hat meistens für jede Sportart einen eigenen Plan. Jeder davon ist für sich gut. Zusammen landen sie so im Kalender, dass der schwere Beintag direkt vor den Intervallen liegt.</p>
+  <div class="apps">
+   <div class="app"><b>Lauf-App</b><p><span class="l">Intervalle</span> am Freitag</p></div>
+   <div class="app"><b>Kraft-App</b><p><span class="k">Schwere Beine</span> am Donnerstag</p></div>
+   <div class="app"><b>Kalorien-App</b><p>Jeden Tag <span class="r">dieselbe Zahl</span></p></div>
+  </div>
+ </div>
+</section>
+
+<div class="wrap">
+ <div class="feature">
+  <div class="txt">
+   <p class="kicker">Ein Plan</p>
+   <h2>Alle Sportarten stehen in einer Woche.</h2>
+   <p>Du sagst IronMiles, was du machst, welche Ziele du hast und an welchen Tagen du Zeit hast. Die App verteilt Krafttraining, Laufen, Radfahren, Schwimmen, Hyrox und mehr so, dass harte Einheiten genug Abstand haben und dein wichtigstes Ziel Vorrang bekommt.</p>
+   <p>Wenn du schlecht geschlafen hast oder eine Einheit ausfällt, passt IronMiles die nächsten Tage an.</p>
+  </div>
+  <img src="assets/shot-2.webp" width="618" height="1156" loading="lazy" alt="Startseite mit Tagesform aus Schlaf und Herzfrequenzvariabilität">
+ </div>
+ <div class="feature">
+  <div class="txt">
+   <p class="kicker">Mit Begründung</p>
+   <h2>Hinter jeder Regel steht eine Studie.</h2>
+   <p>Unter „Warum so geplant?“ siehst du bei jeder Einheit, welche Überlegung dahintersteckt und auf welche Studie sie sich stützt. Kurze Lektionen erklären dir Erholung, Belastung und Ernährung, damit du deinen Plan verstehst und nicht nur befolgst.</p>
+  </div>
+  <img src="assets/shot-6.webp" width="618" height="1156" loading="lazy" alt="Lernbereich mit Lektionen und Quellenangaben">
+ </div>
+ <div class="feature">
+  <div class="txt">
+   <p class="kicker">Training und Essen</p>
+   <h2>Dein Essen richtet sich nach dem Trainingstag.</h2>
+   <p>An harten Tagen brauchst du mehr Kohlenhydrate als am Ruhetag. IronMiles berechnet Kalorien, Eiweiß und Kohlenhydrate für jeden Tag neu und baut daraus auf Wunsch einen Meal-Prep-Plan mit Einkaufsliste.</p>
+   <p>Mahlzeiten trägst du per Foto, Barcode, Suche oder Sprache ein.</p>
+  </div>
+  <img src="assets/shot-3.webp" width="618" height="1156" loading="lazy" alt="Ernährungstagebuch mit Erfassung per Foto, Barcode und Sprache">
+ </div>
+</div>
+
+<section class="band">
+ <div class="wrap">
+  <p class="kicker">So plant IronMiles</p>
+  <h2>Drei von dreißig Planungsregeln.</h2>
+  <div class="rules">
+   <div class="rule"><h3>Schwere Beine und harte Ausdauer liegen nicht an aufeinanderfolgenden Tagen.</h3><p>Die Beinmuskulatur braucht nach schwerem Krafttraining Zeit, bevor Intervalle wieder Qualität haben.</p><small>Wilson et al. 2012</small></div>
+   <div class="rule"><h3>Kraft und harte Ausdauer am selben Tag haben mindestens drei Stunden Abstand.</h3><p>Was zuerst kommt, richtet sich nach deinem Hauptziel.</p><small>Schumann et al. 2022, Petré et al. 2021, Eddens et al. 2018</small></div>
+   <div class="rule"><h3>Etwa 80 Prozent deiner Ausdauereinheiten sind locker.</h3><p>Höchstens zwei Einheiten pro Woche sind hart. So bleibt Kraft für das Krafttraining übrig.</p><small>Seiler 2010, Stöggl &amp; Sperlich 2014</small></div>
+  </div>
+ </div>
+</section>
+
+<section>
+ <div class="wrap cols">
+  <div>
+   <p class="kicker">Kostenlos</p>
+   <h2>Der Plan kostet nichts.</h2>
+   <ul>
+    <li>Wissenschaftliche Planung mit allen Regeln</li>
+    <li>Alle Lektionen und Wissensartikel</li>
+    <li>Ernährungstagebuch</li>
+    <li>Läuft ohne Konto direkt auf deinem iPhone</li>
+    <li>Keine Werbung und kein Tracking</li>
+   </ul>
+  </div>
+  <div>
+   <p class="kicker">Premium</p>
+   <h2>Premium nimmt dir Arbeit ab.</h2>
+   <ul>
+    <li>Verpasste Einheiten werden automatisch neu geplant</li>
+    <li>Tagesform aus Schlaf, Herzfrequenzvariabilität und Ruhepuls in Apple Health</li>
+    <li>Jede Einheit auf der Apple Watch</li>
+    <li>Mahlzeiten per Foto erkennen und vollständiges Meal Prep</li>
+    <li>7,99 € im Monat oder 49,99 € im Jahr, vorher kostenlos testen</li>
+   </ul>
+  </div>
+ </div>
+</section>
+
+<section class="cta band">
+ <div class="wrap">
+  <h2>Plane deine nächste Woche mit IronMiles.</h2>
+  <p>Der Fragebogen dauert ein paar Minuten. Danach steht dein erster Wochenplan.</p>
+  <a class="btn" href="https://apps.apple.com/de/app/id6835278186">Kostenlos im App Store laden</a>
+ </div>
+</section>
+</main>
+
+<footer>
+ <div class="wrap">
+  <nav>
+   <a href="datenschutz.html">Datenschutzerklärung</a>
+   <a href="impressum.html">Impressum</a>
+   <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">Nutzungsbedingungen (Lizenzvertrag von Apple)</a>
+   <a href="mailto:fitness@koesterjan.de">Kontakt: fitness@koesterjan.de</a>
+  </nav>
+  <p>IronMiles ersetzt keine ärztliche Beratung. Wenn du gesundheitliche Beschwerden hast, sprich bitte vor dem Training mit einer Ärztin oder einem Arzt.</p>
+ </div>
+</footer>
+</body>
 </html>
