@@ -62,7 +62,7 @@ section{padding:104px 0}
 .sport{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:56px}
 .sport a{display:flex;flex-direction:column;justify-content:flex-end;aspect-ratio:3/4;border-radius:18px;overflow:hidden;padding:22px;color:#fff;text-decoration:none}
 .sport h3{font-size:30px;letter-spacing:-.02em}
-.sport p{font-size:16px;line-height:1.35;margin-top:8px;opacity:.92}
+.sport p{font-size:16px;line-height:1.35;margin-top:8px;opacity:.92;min-height:4.05em}
 
 .feat{display:grid;grid-template-columns:1fr 1fr;gap:72px;align-items:center}
 .feat+.feat{margin-top:128px}
@@ -100,7 +100,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 26px;margin-bottom:14px}
 
 @media (max-width:860px){
  section{padding:72px 0}
- .sport{grid-template-columns:1fr 1fr}
+ .sport{grid-template-columns:1fr 1fr} .sport a{padding:16px} .sport h3{font-size:24px} .sport p{font-size:14px;min-height:5.4em}
  .feat{grid-template-columns:1fr;gap:40px}
  .feat.flip .txt{order:0}
  .feat+.feat{margin-top:88px}
