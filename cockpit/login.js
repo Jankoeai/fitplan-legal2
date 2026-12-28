@@ -1,0 +1,125 @@
+// Anmeldung am Admin-Cockpit: Code per E-Mail, danach Code aus der Authenticator-App. Ob ein Konto hinein darf, entscheidet
+// allein die Datenbank (admin_cockpit in fitness-planning, supabase/migrations/20261228220000_admin_cockpit.sql).
+// Der Schlüssel unten ist der öffentliche der App und gibt keine Daten frei.
+{
+const sb = supabase.createClient('https://hfnzwxhqnhpothrzcjwv.supabase.co', 'sb_publishable_zHRzlXAJHWIrt8KkHDDoQw_YmzUCWi3', { auth: { detectSessionInUrl: false, storageKey: 'ironmiles-cockpit' } });
+const box = document.getElementById('login');
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const NET = 'Das hat nicht geklappt. Prüfe deine Verbindung und versuche es noch einmal.';
+
+/** Ein Schritt der Anmeldung: Überschrift, Text, ein Feld. `send` gibt eine Fehlermeldung zurück oder nichts. */
+function step({ title, text, extra = '', label, input, button, send, back }) {
+  document.body.classList.add('out');
+  box.innerHTML = `<h1>${title}</h1><p>${text}</p>${extra}<form novalidate><label for="f">${label}</label><input id="f" ${input} required><p class="err" role="alert" hidden></p><button class="b p">${button}</button></form>${back ? `<button class="t">${back.label}</button>` : ''}`;
+  const form = box.querySelector('form'), err = box.querySelector('.err'), btn = form.querySelector('button'), field = box.querySelector('input');
+  field.focus();
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const v = field.value.trim();
+    if (!v) return field.focus();
+    btn.disabled = true;
+    err.hidden = true;
+    const msg = await send(v).catch(() => NET);
+    btn.disabled = false;
+    if (msg) {
+      err.textContent = msg;
+      err.hidden = false;
+      field.select();
+    }
+  };
+  if (back) box.querySelector('.t').onclick = back.go;
+}
+const CODE = 'inputmode="numeric" autocomplete="one-time-code" maxlength="10"';
+const digits = (v) => v.replace(/\D/g, '');
+
+function askMail() {
+  step({
+    title: 'Admin-Cockpit', text: 'Du bekommst einen Code per E-Mail.', label: 'E-Mail-Adresse', input: 'type="email" autocomplete="email"', button: 'Code senden',
+    send: async (email) => {
+      const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+      if (error?.status === 429) return 'Zu viele Versuche. Warte eine Minute.';
+      // Ob es das Konto gibt, verrät die Seite nicht
+      if (error && !(error.status >= 400 && error.status < 500)) return NET;
+      askMailCode(email);
+    },
+  });
+}
+function askMailCode(email) {
+  step({
+    title: 'Code eingeben', text: `Der Code ist an ${esc(email)} unterwegs, falls es dort ein Konto gibt.`, label: 'Code aus der E-Mail', input: CODE, button: 'Weiter', back: { label: 'Andere Adresse', go: askMail },
+    send: async (code) => {
+      const { error } = await sb.auth.verifyOtp({ email, token: digits(code), type: 'email' });
+      if (error) return 'Der Code stimmt nicht oder ist abgelaufen.';
+      await next();
+    },
+  });
+}
+async function askApp() {
+  const { data, error } = await sb.auth.mfa.listFactors();
+  if (error) throw error;
+  const known = data.totp[0];
+  let factorId = known?.id, extra = '', text = 'Öffne deine Authenticator-App und gib den Code für IronMiles ein.';
+  if (!known) {
+    // Abgebrochene Einrichtungen wegräumen, sonst lehnt der Server die neue ab
+    for (const f of data.all) if (f.status === 'unverified') await sb.auth.mfa.unenroll({ factorId: f.id });
+    const r = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Admin-Cockpit', issuer: 'IronMiles' });
+    if (r.error) throw r.error;
+    factorId = r.data.id;
+    text = 'Scanne das Bild einmalig mit einer Authenticator-App, zum Beispiel mit „Passwörter“ auf dem iPhone.';
+    extra = `<img src="${esc(r.data.totp.qr_code)}" alt="QR-Code zum Einrichten"><p>Oder diesen Schlüssel eintippen:<br><code>${esc(r.data.totp.secret)}</code></p><p><a href="${esc(r.data.totp.uri)}">Auf diesem Gerät einrichten</a></p>`;
+  }
+  step({
+    title: known ? 'Zweiter Faktor' : 'Zweiten Faktor einrichten', text, extra, label: 'Sechsstelliger Code', input: CODE, button: 'Anmelden', back: { label: 'Abmelden', go: logout },
+    send: async (code) => {
+      const r = await sb.auth.mfa.challengeAndVerify({ factorId, code: digits(code) });
+      if (r.error) return 'Der Code stimmt nicht. Nimm den nächsten, der in der App erscheint.';
+      await next();
+    },
+  });
+}
+function stop(text) {
+  document.body.classList.add('out');
+  box.innerHTML = `<h1>Admin-Cockpit</h1><p>${text}</p><button class="b p" id="again">Noch einmal versuchen</button><button class="t" id="off">Abmelden</button>`;
+  box.querySelector('#again').onclick = start;
+  box.querySelector('#off').onclick = logout;
+}
+async function logout() {
+  await sb.auth.signOut({ scope: 'local' });
+  // Neu laden, damit keine Zahlen im Speicher der Seite bleiben
+  location.replace(location.pathname);
+}
+
+/** Zahlen holen und zeigen. Fehlt der zweite Faktor, fragt die Seite danach. */
+async function load() {
+  const { data, error } = await sb.rpc('admin_cockpit');
+  if (error) {
+    if (error.message === 'mfa_required') return askApp();
+    if (error.message === 'not_admin') return stop('Dieses Konto hat keinen Zugang.');
+    throw error;
+  }
+  document.body.classList.remove('out');
+  box.innerHTML = '';
+  window.cockpitShow(data);
+}
+async function next() {
+  const { data } = await sb.auth.getSession();
+  if (!data.session) return askMail();
+  await load();
+}
+const start = () => next().catch(() => stop('Die Zahlen ließen sich nicht laden.'));
+
+window.cockpitAct = async (p_key, p_action) => {
+  const { error } = await sb.rpc('admin_alarm', { p_key, p_action });
+  if (error) alert('Das hat nicht geklappt. Versuche es noch einmal.');
+  await load().catch(() => {});
+};
+document.getElementById('logout').onclick = logout;
+// Bleibt die Seite offen, holt sie beim Zurückkommen neue Zahlen, höchstens alle fünf Minuten
+let seen = Date.now();
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || document.body.classList.contains('out') || Date.now() - seen < 300_000) return;
+  seen = Date.now();
+  load().catch(() => {});
+});
+start();
+}
