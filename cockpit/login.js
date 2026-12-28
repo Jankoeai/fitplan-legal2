@@ -97,11 +97,11 @@ async function load() {
     if (error.message === 'not_admin') return stop('Dieses Konto hat keinen Zugang.');
     throw error;
   }
-  // Planung und in der App gezählte Limits; fehlt dieser Teil, bleibt der Rest trotzdem sichtbar
-  const training = await sb.rpc('admin_training').then((r) => r.data, () => null);
+  // Planung, in der App gezählte Limits und Coach; fehlt ein Teil, bleibt der Rest trotzdem sichtbar
+  const [training, coach] = await Promise.all(['admin_training', 'admin_coach'].map((f) => sb.rpc(f).then((r) => r.data, () => null)));
   document.body.classList.remove('out');
   box.innerHTML = '';
-  window.cockpitShow({ ...data, ...training });
+  window.cockpitShow({ ...data, ...training, ai: { ...data.ai, ...coach } });
 }
 async function next() {
   const { data } = await sb.auth.getSession();
