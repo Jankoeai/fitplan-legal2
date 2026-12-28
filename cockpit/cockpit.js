@@ -3,7 +3,7 @@ const $=i=>document.getElementById(i), nf=n=>Number(n).toLocaleString('de-DE');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const last=a=>a[a.length-1], sum=a=>a.reduce((x,y)=>x+(y||0),0), tip=t=>` data-t="${esc(t)}"`, n1=(n,a,b)=>`${nf(n)} ${n==1?a:b}`;
 const median=a=>{const s=a.slice().sort((x,y)=>x-y);return s[Math.floor((s.length-1)/2)]};
-let D=window.COCKPIT, range=12, metric='active', plan='p', done={};
+let D=window.COCKPIT, range=12, metric='active', plan='p', only='', done={};
 const land=(()=>{let f;try{f=new Intl.DisplayNames('de',{type:'region'})}catch{}return c=>c=='ZZ'?'Unbekannt':f&&/^[A-Z]{2}$/.test(c)?f.of(c):c})();
 
 // --- Bausteine ---
@@ -52,6 +52,8 @@ const openAlarms=()=>D.ai.alarms.filter(a=>!st(a)), openHints=()=>(D.hints||[]).
 
 const limits=(rows=D.ai.features[plan],what=['Nutzer mit den meisten Anfragen','Noch keine Anfragen'])=>`<div class="tb"><table><thead><tr><th>Funktion</th><th class="w" aria-label="Verbrauch"></th><th>Wenigste</th><th>Üblich</th><th>Meiste</th><th>Limit</th><th>Am Limit</th></tr></thead><tbody>${rows.map(f=>{const v=f[3],n=v.length,mx=Math.max(...v),L=f[2],W=L||Math.max(mx,1),md=n?median(v):0,h=L?v.filter(q=>q>=L).length:0;
  return `<tr><td>${esc(f[0])}<small>${n1(n,'Konto','Konten')}, ${f[1]=='einmalig'?'einmalig':'pro '+f[1]}</small></td><td class="w"><div class="bar${h?' x':''}"${tip(n?`Üblich ${nf(md)}, meiste ${nf(mx)}, ${L?'Limit '+nf(L):'kein Limit'}`:what[1])}>${n?`<i style="width:${Math.min(100,mx/W*100)}%"></i><i style="width:${Math.min(100,md/W*100)}%"></i>`:''}</div></td><td>${n?nf(Math.min(...v)):'–'}</td><td>${n?nf(md):'–'}</td><td>${n?nf(mx):'–'}</td><td>${L?nf(L):'keins'}</td><td class="${h?'o':''}">${L?nf(h):'–'}</td></tr>`}).join('')}</tbody></table></div>${leg([['b','Üblicher Nutzer (Median)'],['bl',what[0]],['o','Jemand hat das Limit erreicht']])}`;
+const rated=()=>{const [g,b]=D.ai.ratings||[0,0];return g+b?`<div class="big">${Math.round(g/(g+b)*100)} % <small>von ${n1(g+b,'Bewertung','Bewertungen')}</small></div><div class="mt"><i style="width:${g/(g+b)*100}%"></i></div><p class="no">${nf(g)} hilfreich, ${nf(b)} nicht hilfreich</p>`:none('Noch keine Bewertungen.')};
+const chats=()=>D.ai.chats.map(c=>Array.isArray(c)?{q:c[0],a:c[1]}:c).filter(c=>!only||c.good===false).map(c=>`<div class="ch"><p>${esc(c.q)}</p><p>${c.refused?'Der Coach hat nicht geantwortet.':esc(c.a)}</p>${c.topic?`<small${c.good===false?' class="dn"':''}>${[c.day,c.topic,c.good==null?'':c.good?'Hilfreich':'Nicht hilfreich'].filter(Boolean).map(esc).join(', ')}</small>`:''}</div>`).join('')||none(only?'Keine schlecht bewerteten Antworten.':'Noch keine geteilten Chats.');
 const cost=()=>{const p=D.ai.cost/D.ai.budget*100;return `<div class="big">${D.ai.cost.toFixed(2).replace('.',',')} $ <small>von ${nf(D.ai.budget)} $</small></div><div class="mt${p>80?' w':''}"><i style="width:${Math.min(100,p)}%"></i></div><p class="no">${Math.round(p)} % des Monatsbudgets verbraucht</p>`};
 const funnel=()=>D.funnel&&`<div class="fu">${D.funnel.map((f,i)=>`<span>${esc(f[0])}</span><i style="width:${f[1]/D.funnel[0][1]*100}%"></i><b>${nf(f[1])}<small>${Math.round(f[1]/D.funnel[0][1]*100)} %</small></b>`).join('')}</div>`;
 const todo=()=>{const a=openAlarms(),bad=a.filter(x=>x.bad),h=openHints(),e=D.errors[0],f=(D.feedback||[]).filter(x=>x.status=='neu'||x.status=='new').length,o=[];
@@ -83,8 +85,10 @@ ki:['KI und Limits',()=>cell(8,'Anfragen pro Nutzer',`${plan=='p'?'Premium-Mitgl
  +cell(4,'KI-Kosten in diesem Monat','',cost()+(D.ai.accepted[0]?`<div style="margin-top:34px"><h2>Vorschläge des Coachs</h2><div class="big" style="margin-top:12px">${Math.round(D.ai.accepted[1]/D.ai.accepted[0]*100)} % <small>übernommen</small></div><div class="mt"><i style="width:${D.ai.accepted[1]/D.ai.accepted[0]*100}%"></i></div><p class="no">${nf(D.ai.accepted[1])} von ${nf(D.ai.accepted[0])} in geteilten Chats</p></div>`:''),'e')
  +(D.device?cell(12,'Weitere Funktionen mit Limit',`Nutzung pro Nutzer, nur mit Zustimmung gezählt. ${plan=='p'?'Mit Premium gibt es kein Limit.':'Ohne Premium.'}`,limits(D.device[plan],['Nutzer mit der stärksten Nutzung','Noch keine Nutzung']),'e'):'')
  +cell(12,'Alarme','Konten, die in den letzten 7 Tagen an ein Limit gestoßen sind',D.ai.alarms.length?D.ai.alarms.map(alarm).join(''):none('Niemand hat ein Limit erreicht.'),'e')
- +cell(D.ai.topics?7:12,'Fragen an den Coach',`${nf(sum(D.ai.questions))} in 4 Wochen`,chart('days'),D.ai.topics?'':'e')+(D.ai.topics?cell(5,'Worum geht es?','Anteil der Fragen',hb(D.ai.topics,' %'),'e'):'')
- +cell(12,'Geteilte Chats','Nur mit Erlaubnis und ohne Namen',D.ai.chats.map(c=>`<div class="ch"><p>${esc(c[0])}</p><p>${esc(c[1])}</p></div>`).join('')||none('Noch keine geteilten Chats.'),'e')],
+ +cell(12,'Fragen an den Coach',`${nf(sum(D.ai.questions))} in 4 Wochen`,chart('days'),'e')
+ +cell(7,'Worum geht es?','Fragen aus geteilten Chats, 30 Tage',D.ai.topics?.length?hb(D.ai.topics):none('Noch keine geteilten Chats.'))
+ +cell(5,'Waren die Antworten hilfreich?','Daumen unter den Antworten, 4 Wochen',rated(),'e')
+ +cell(12,'Geteilte Chats','Nur mit Erlaubnis und ohne Namen',chats(),'e',seg('chats',[['','Alle'],['bad','Nicht hilfreich']],only))],
 hinweise:['Vorschläge',()=>(D.hints||[]).map((h,i)=>`<section class="c e" style="--s:12"><div class="hi"><div><h2>${esc(h.t)}</h2><p>${esc(h.n)}</p><p class="s"><b>Vorschlag</b>${esc(h.d)}</p></div><div><p class="cp">${esc(h.c)}</p>${hb(h.b,h.u,0,0)}</div><div class="bt">${done['h'+i]?`<button class="b" data-hint="${i}" data-v="">${done['h'+i]}, zurücknehmen</button>`:`<button class="b p" data-hint="${i}" data-v="Übernommen">Übernehmen</button><button class="b" data-hint="${i}" data-v="Verworfen">Verwerfen</button>`}</div></div></section>`).join('')||cell(12,'Vorschläge','',none('Ab 30 Nutzern, die der Auswertung zugestimmt haben, stehen hier jeden Montag Vorschläge.'),'e')]
 };
 const cur=()=>V[location.hash.slice(1)]?location.hash.slice(1):'uebersicht';
@@ -98,6 +102,7 @@ let w=innerWidth;addEventListener('resize',()=>{if(D&&innerWidth!=w){w=innerWidt
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!D)return;const d=b.dataset,again=q=>{show();document.querySelector(q)?.focus()};
  if(d.metric){metric=d.metric;again(`[data-metric=${metric}]`)}
  else if(d.range){range=+d.range;again(`[data-range="${range}"]`)}
+ else if(d.chats!=null){only=d.chats;again(`[data-chats="${only}"]`)}
  else if(d.plan){plan=d.plan;again(`[data-plan=${plan}]`)}
  else if(d.hint){done['h'+d.hint]=d.v;show()}
  else if(d.act){if(D.demo){done['a'+d.key]={ok:'ok',pause:'paused',undo:''}[d.act];show()}else{b.disabled=true;await window.cockpitAct?.(+d.key,d.act)}}});
