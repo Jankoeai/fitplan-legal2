@@ -87,7 +87,7 @@ ki:['KI und Limits',()=>cell(8,'Anfragen pro Nutzer',`${plan=='p'?'Premium-Mitgl
 hinweise:['Vorschläge',()=>(D.hints||[]).map((h,i)=>`<section class="c e" style="--s:12"><div class="hi"><div><h2>${esc(h.t)}</h2><p>${esc(h.n)}</p><p class="s"><b>Vorschlag</b>${esc(h.d)}</p></div><div><p class="cp">${esc(h.c)}</p>${hb(h.b,h.u,0,0)}</div><div class="bt">${done['h'+i]?`<button class="b" data-hint="${i}" data-v="">${done['h'+i]}, zurücknehmen</button>`:`<button class="b p" data-hint="${i}" data-v="Übernommen">Übernehmen</button><button class="b" data-hint="${i}" data-v="Verworfen">Verwerfen</button>`}</div></div></section>`).join('')||cell(12,'Vorschläge','',none('Ab 30 Nutzern, die der Auswertung zugestimmt haben, stehen hier jeden Montag Vorschläge.'),'e')]
 };
 const cur=()=>V[location.hash.slice(1)]?location.hash.slice(1):'uebersicht';
-const draw=()=>document.querySelectorAll('[data-draw]').forEach(e=>{e.innerHTML=draws[e.dataset.draw](e)});
+const draw=()=>document.querySelectorAll('[data-draw]').forEach(e=>{if(e.clientWidth)e.innerHTML=draws[e.dataset.draw](e)});
 const show=()=>{const k=cur(),n={ki:openAlarms().length,hinweise:openHints().length};$('tip').hidden=true;$('state').textContent=D.demo?'Beispielzahlen':'Stand '+D.stand;$('title').textContent=V[k][0];
  $('range').innerHTML=k=='uebersicht'?`<span>Vergleich mit dem Zeitraum davor</span>${seg('range',[[4,'4 Wochen'],[12,'12 Wochen']],range)}`:'';
  $('nav').innerHTML=Object.keys(V).map(x=>`<a href="#${x}"${x==k?' aria-current="page"':''}>${V[x][0]}${n[x]?`<i>${n[x]}</i>`:''}</a>`).join('');$('main').innerHTML=V[k][1]();const c=$('nav').querySelector('[aria-current]');$('nav').scrollLeft=c.offsetLeft-60;draw()};
