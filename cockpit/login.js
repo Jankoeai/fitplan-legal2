@@ -97,9 +97,11 @@ async function load() {
     if (error.message === 'not_admin') return stop('Dieses Konto hat keinen Zugang.');
     throw error;
   }
+  // Planung und in der App gezählte Limits; fehlt dieser Teil, bleibt der Rest trotzdem sichtbar
+  const training = await sb.rpc('admin_training').then((r) => r.data, () => null);
   document.body.classList.remove('out');
   box.innerHTML = '';
-  window.cockpitShow(data);
+  window.cockpitShow({ ...data, ...training });
 }
 async function next() {
   const { data } = await sb.auth.getSession();
