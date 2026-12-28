@@ -48,7 +48,7 @@ const chart=k=>`<div data-draw="${k}"></div>`;
 const st=a=>D.demo?done['a'+a.key]:a.state;
 const alarmText=a=>a.bad?`${esc(a.f)}: ${nf(a.rejected)} Versuche nach dem Limit`:`${esc(a.f)}: Limit von ${nf(a.limit)} ${{day:'am Tag',month:'im Monat',once:'Probeanfragen'}[a.kind]} erreicht`;
 const alarm=a=>`<div class="li al${a.bad&&!st(a)?' x':''}"><div><b>${alarmText(a)}</b><small>${esc(a.plan)}-Konto ${esc(a.id)}, ${esc(a.t)}${a.days?`, ${nf(sum(a.days))} Anfragen in 7 Tagen`:''}</small></div><div class="bt">${st(a)?`<button class="b" data-act="undo" data-key="${a.key}">${st(a)=='paused'?'Pausiert':'Erledigt'}, zurücknehmen</button>`:`<button class="b" data-act="ok" data-key="${a.key}">In Ordnung</button><button class="b${a.bad?' p':''}" data-act="pause" data-key="${a.key}"${tip('Das Konto kann dann keine KI-Funktionen mehr nutzen')}>KI sperren</button>`}</div></div>`;
-const openAlarms=()=>D.ai.alarms.filter(a=>!st(a)), openHints=()=>(D.hints||[]).filter((h,i)=>!done['h'+i]);
+const openAlarms=()=>D.ai.alarms.filter(a=>!st(a)), hs=h=>D.demo?done['h'+h.key]||'new':h.state, openHints=()=>(D.hints||[]).filter(h=>hs(h)=='new');
 
 const limits=(rows=D.ai.features[plan],what=['Nutzer mit den meisten Anfragen','Noch keine Anfragen'])=>`<div class="tb"><table><thead><tr><th>Funktion</th><th class="w" aria-label="Verbrauch"></th><th>Wenigste</th><th>Üblich</th><th>Meiste</th><th>Limit</th><th>Am Limit</th></tr></thead><tbody>${rows.map(f=>{const v=f[3],n=v.length,mx=Math.max(...v),L=f[2],W=L||Math.max(mx,1),md=n?median(v):0,h=L?v.filter(q=>q>=L).length:0;
  return `<tr><td>${esc(f[0])}<small>${n1(n,'Konto','Konten')}, ${f[1]=='einmalig'?'einmalig':'pro '+f[1]}</small></td><td class="w"><div class="bar${h?' x':''}"${tip(n?`Üblich ${nf(md)}, meiste ${nf(mx)}, ${L?'Limit '+nf(L):'kein Limit'}`:what[1])}>${n?`<i style="width:${Math.min(100,mx/W*100)}%"></i><i style="width:${Math.min(100,md/W*100)}%"></i>`:''}</div></td><td>${n?nf(Math.min(...v)):'–'}</td><td>${n?nf(md):'–'}</td><td>${n?nf(mx):'–'}</td><td>${L?nf(L):'keins'}</td><td class="${h?'o':''}">${L?nf(h):'–'}</td></tr>`}).join('')}</tbody></table></div>${leg([['b','Üblicher Nutzer (Median)'],['bl',what[0]],['o','Jemand hat das Limit erreicht']])}`;
@@ -61,7 +61,7 @@ const todo=()=>{const a=openAlarms(),bad=a.filter(x=>x.bad),h=openHints(),e=D.er
  if(a.length-bad.length)o.push(['ki',n1(a.length-bad.length,'Premium-Konto ist','Premium-Konten sind')+' am Limit','Prüfen, ob das Limit passt']);
  if(f)o.push(['nutzer',n1(f,'neue Nachricht','neue Nachrichten')+' von Nutzern','Ideen und Fehler']);
  if(e)o.push(['nutzer',`App-Fehler: ${esc(e[0])}`,`auf ${n1(e[1],'Gerät','Geräten')} in 30 Tagen`]);
- if(h.length)o.push(['hinweise',n1(h.length,'neuer Vorschlag','neue Vorschläge')+' aus den Daten','Übernehmen oder verwerfen']);
+ if(h.length)o.push(['hinweise',n1(h.length,'neuer Vorschlag','neue Vorschläge')+' aus den Daten','Vormerken oder verwerfen']);
  return o.map(x=>`<a class="li${x[3]?' x':''}" href="#${x[0]}"><div><b>${x[1]}</b><small>${x[2]}</small></div></a>`).join('')||none('Gerade ist nichts zu tun.')};
 const DAYS=['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
 const consent=()=>cell(12,'Zustimmung zur Auswertung','Trainingsdaten zählen nur von Nutzern, die zugestimmt haben.',`<div class="big">${nf(D.consent)} <small>von ${nf(D.total)} Konten</small></div><div class="mt"><i style="width:${D.consent/Math.max(1,D.total)*100}%"></i></div>`,'e');
@@ -89,7 +89,8 @@ ki:['KI und Limits',()=>cell(8,'Anfragen pro Nutzer',`${plan=='p'?'Premium-Mitgl
  +cell(7,'Worum geht es?','Fragen aus geteilten Chats, 30 Tage',D.ai.topics?.length?hb(D.ai.topics):none('Noch keine geteilten Chats.'))
  +cell(5,'Waren die Antworten hilfreich?','Daumen unter den Antworten, 4 Wochen',rated(),'e')
  +cell(12,'Geteilte Chats','Nur mit Erlaubnis und ohne Namen',chats(),'e',seg('chats',[['','Alle'],['bad','Nicht hilfreich']],only))],
-hinweise:['Vorschläge',()=>(D.hints||[]).map((h,i)=>`<section class="c e" style="--s:12"><div class="hi"><div><h2>${esc(h.t)}</h2><p>${esc(h.n)}</p><p class="s"><b>Vorschlag</b>${esc(h.d)}</p></div><div><p class="cp">${esc(h.c)}</p>${hb(h.b,h.u,0,0)}</div><div class="bt">${done['h'+i]?`<button class="b" data-hint="${i}" data-v="">${done['h'+i]}, zurücknehmen</button>`:`<button class="b p" data-hint="${i}" data-v="Übernommen">Übernehmen</button><button class="b" data-hint="${i}" data-v="Verworfen">Verwerfen</button>`}</div></div></section>`).join('')||cell(12,'Vorschläge','',none('Ab 30 Nutzern, die der Auswertung zugestimmt haben, stehen hier jeden Montag Vorschläge.'),'e')]
+hinweise:['Vorschläge',()=>(D.hints||[]).map(h=>`<section class="c e" style="--s:12"><div class="hi"><div><h2>${esc(h.t)}</h2><p>${esc(h.n)}</p><p class="s"><b>Vorschlag</b>${esc(h.d)}</p></div><div><p class="cp">${esc(h.c)}</p>${hb(h.b,h.u,0,h.b.findIndex(b=>b[0]==h.x))}</div><div class="bt">${hs(h)!='new'?`<button class="b" data-hint="${esc(h.key)}" data-v="new">${hs(h)=='noted'?'Vorgemerkt':'Verworfen'}, zurücknehmen</button>`:`<button class="b p" data-hint="${esc(h.key)}" data-v="noted">Vormerken</button><button class="b" data-hint="${esc(h.key)}" data-v="dropped">Verwerfen</button>`}</div></div></section>`).join('')||(D.consent>=30?cell(12,'Vorschläge','Neue Auswertung jeden Montag',none('Diese Woche fällt in den Daten nichts auf.'),'e')
+ :cell(12,'Noch zu wenig Daten','Ab 30 Zustimmungen stehen hier jeden Montag Vorschläge.',`<div class="big">${nf(D.consent)} <small>von 30 Zustimmungen</small></div><div class="mt"><i style="width:${D.consent/30*100}%"></i></div>`,'e'))]
 };
 const cur=()=>V[location.hash.slice(1)]?location.hash.slice(1):'uebersicht';
 const draw=()=>document.querySelectorAll('[data-draw]').forEach(e=>{if(e.clientWidth)e.innerHTML=draws[e.dataset.draw](e)});
@@ -104,7 +105,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(d.range){range=+d.range;again(`[data-range="${range}"]`)}
  else if(d.chats!=null){only=d.chats;again(`[data-chats="${only}"]`)}
  else if(d.plan){plan=d.plan;again(`[data-plan=${plan}]`)}
- else if(d.hint){done['h'+d.hint]=d.v;show()}
+ else if(d.hint){if(D.demo){done['h'+d.hint]=d.v;show()}else{b.disabled=true;await window.cockpitHint?.(d.hint,d.v)}}
  else if(d.act){if(D.demo){done['a'+d.key]={ok:'ok',pause:'paused',undo:''}[d.act];show()}else{b.disabled=true;await window.cockpitAct?.(+d.key,d.act)}}});
 const mv=e=>{const t=e.target.closest?.('[data-t]'),p=$('tip');p.hidden=!t;if(t){p.textContent=t.dataset.t;const r=p.getBoundingClientRect();p.style.left=Math.max(6,Math.min(e.clientX+12,innerWidth-r.width-6))+'px';p.style.top=Math.max(6,e.clientY-r.height-10)+'px'}};
 addEventListener('pointermove',mv);addEventListener('pointerdown',mv);

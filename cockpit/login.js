@@ -97,11 +97,11 @@ async function load() {
     if (error.message === 'not_admin') return stop('Dieses Konto hat keinen Zugang.');
     throw error;
   }
-  // Planung, in der App gezählte Limits und Coach; fehlt ein Teil, bleibt der Rest trotzdem sichtbar
-  const [training, coach] = await Promise.all(['admin_training', 'admin_coach'].map((f) => sb.rpc(f).then((r) => r.data, () => null)));
+  // Planung, in der App gezählte Limits, Coach und Vorschläge; fehlt ein Teil, bleibt der Rest trotzdem sichtbar
+  const [training, coach, hints] = await Promise.all(['admin_training', 'admin_coach', 'admin_hints'].map((f) => sb.rpc(f).then((r) => r.data, () => null)));
   document.body.classList.remove('out');
   box.innerHTML = '';
-  window.cockpitShow({ ...data, ...training, ai: { ...data.ai, ...coach } });
+  window.cockpitShow({ ...data, ...training, ...hints, ai: { ...data.ai, ...coach } });
 }
 async function next() {
   const { data } = await sb.auth.getSession();
@@ -110,11 +110,13 @@ async function next() {
 }
 const start = () => next().catch(() => stop('Die Zahlen ließen sich nicht laden.'));
 
-window.cockpitAct = async (p_key, p_action) => {
-  const { error } = await sb.rpc('admin_alarm', { p_key, p_action });
+const act = async (name, args) => {
+  const { error } = await sb.rpc(name, args);
   if (error) alert('Das hat nicht geklappt. Versuche es noch einmal.');
   await load().catch(() => {});
 };
+window.cockpitAct = (p_key, p_action) => act('admin_alarm', { p_key, p_action });
+window.cockpitHint = (p_key, p_state) => act('admin_hint', { p_key, p_state });
 document.getElementById('logout').onclick = logout;
 // Bleibt die Seite offen, holt sie beim Zurückkommen neue Zahlen, höchstens alle fünf Minuten
 let seen = Date.now();
