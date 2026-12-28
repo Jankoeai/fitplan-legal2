@@ -1,0 +1,107 @@
+{
+const $=i=>document.getElementById(i), nf=n=>Number(n).toLocaleString('de-DE');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const last=a=>a[a.length-1], sum=a=>a.reduce((x,y)=>x+(y||0),0), tip=t=>` data-t="${esc(t)}"`, n1=(n,a,b)=>`${nf(n)} ${n==1?a:b}`;
+const median=a=>{const s=a.slice().sort((x,y)=>x-y);return s[Math.floor((s.length-1)/2)]};
+let D=window.COCKPIT, range=12, metric='active', plan='p', done={};
+const land=(()=>{let f;try{f=new Intl.DisplayNames('de',{type:'region'})}catch{}return c=>c=='ZZ'?'Unbekannt':f&&/^[A-Z]{2}$/.test(c)?f.of(c):c})();
+
+// --- Bausteine ---
+const none=(t='Noch keine Daten.')=>`<p class="no">${t}</p>`;
+const cell=(span,title,sub,body,cls='',right='')=>`<section class="c ${cls}" style="--s:${span}"><div class="hd"><div><h2>${title}</h2>${sub?`<p>${sub}</p>`:''}</div>${right}</div>${body||none()}</section>`;
+const kpi=(l,v,sub,cls='',span=3)=>`<div class="k ${cls}" style="--s:${span}"><span class="l">${l}</span><strong>${v}</strong><small>${sub}</small></div>`;
+const hb=(a,u='',max,hot)=>{if(!a?.length)return '';const m=max||Math.max(...a.map(x=>x[1]),1);return `<div class="hb">${a.map((x,i)=>`<span>${esc(x[0])}</span><i${hot===i?' class="x"':''} style="width:${x[1]/m*100}%"></i><b>${nf(x[1])}${u}</b>`).join('')}</div>`};
+const leg=a=>`<div class="leg">${a.map(x=>`<span><i style="background:var(--${x[0]})"></i>${x[1]}</span>`).join('')}</div>`;
+const seg=(name,opts,cur)=>`<span class="seg">${opts.map(o=>`<button data-${name}="${o[0]}" aria-pressed="${o[0]==cur}">${o[1]}</button>`).join('')}</span>`;
+const heat=(w,cols,rows,max,fmt,label)=>`<div class="hm" style="grid-template-columns:${w}px repeat(${cols.length},minmax(0,1fr))"><span></span>${cols.map(c=>`<span class="t">${c}</span>`).join('')}${rows.map(r=>`<span>${esc(r[0])}</span>${cols.map((c,i)=>r[1][i]==null?'<b></b>':`<i class="${r[1][i]/max>.68?'w':''}" style="--p:${Math.round(Math.min(1,r[1][i]/max)*100)}"${tip(label(r[0],c,r[1][i]))}>${fmt(r[1][i])}</i>`).join('')}`).join('')}</div>`;
+const nice=m=>{const p=10**Math.floor(Math.log10(Math.max(m,1)));return [1,2,4,5,10].map(x=>x*p).find(x=>x>=m)};
+const grid=(m,y,l,W,u='')=>[0,.5,1].filter(q=>Number.isInteger(m*q)).map(q=>`<line class="g" x1="${l}" x2="${W}" y1="${y(m*q)}" y2="${y(m*q)}"/><text x="${l-10}" y="${y(m*q)+4}" text-anchor="end">${nf(m*q)}${u}</text>`).join('');
+
+// Kennzahlen, mit denen das große Diagramm umschaltet
+const M={
+ downloads:['Downloads','zum ersten Mal geladen',0],
+ fresh:['Neue Konten','Profil angelegt',0],
+ active:['Aktive Nutzer','haben in der Woche Daten abgeglichen',1],
+ purchases:['Neue Käufe','Abo oder Lifetime, ohne Verlängerungen',0]
+};
+// Zeitraum gegen den gleich langen davor; „Aktiv“ ist ein Stand und keine Summe
+const change=k=>{const a=D[k],now=M[k][2]?last(a):sum(a.slice(-range)),past=M[k][2]?a[a.length-1-range]:a.length>=2*range?sum(a.slice(-2*range,-range)):null;
+ if(past==null)return [now,'<small>noch kein Vergleich</small>'];const d=now-past,t=past>=20?`${Math.abs(Math.round(d/past*100))} %`:nf(Math.abs(d));
+ return [now,`<small><span class="${d<0?'dn':d?'up':''}">${d<0?'↓':d?'↑':''} ${d?t:'unverändert'}</span>, vorher ${nf(past)}</small>`]};
+
+// Diagramme in echter Breite
+const draws={
+ main(el){const a=D[metric].slice(-range),wk=D.weeks.slice(-range),W=el.clientWidth,H=270,l=44,b=26,t=14,r=8,m=nice(Math.max(...a.map(v=>v||0),4)),bw=(W-l-r)/a.length,x=i=>l+(i+.5)*bw,y=v=>H-b-v/m*(H-b-t),st=Math.ceil(52/bw);
+  const pts=a.map((v,i)=>v==null?null:[x(i),y(v)]).filter(Boolean),lv=M[metric][2];
+  return `<svg height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${M[metric][0]} pro Woche">${grid(m,y,l,W)}${lv?(pts.length>1?`<polygon points="${pts[0][0]},${y(0)} ${pts.map(p=>p.join()).join(' ')} ${last(pts)[0]},${y(0)}" fill="var(--b)" opacity=".1"/><polyline points="${pts.map(p=>p.join()).join(' ')}" fill="none" stroke="var(--b)" stroke-width="2.5" stroke-linejoin="round"/>`:'')+pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="var(--b)"/>`).join(''):a.map((v,i)=>`<rect x="${x(i)-Math.min(bw*.36,22)}" width="${Math.min(bw*.72,44)}" y="${y(v||0)}" height="${y(0)-y(v||0)}" rx="2" fill="var(--b)"/>`).join('')}
+  ${wk.map((w,i)=>(a.length-1-i)%st?'':`<text x="${x(i)}" y="${H-4}" text-anchor="middle">${w}</text>`).join('')}${a.map((v,i)=>`<rect x="${l+i*bw}" y="0" width="${bw}" height="${H-b}" fill="transparent"${tip(v==null?`Woche ab ${wk[i]}: noch nicht gezählt`:`Woche ab ${wk[i]}: ${nf(v)}`)}/>`).join('')}</svg>`},
+ keep(el){const c=D.cohorts,W=el.clientWidth,H=230,l=48,b=26,t=26,n=Math.max(...c.map(x=>x[1].length)),av=Array.from({length:n},(_,i)=>{const q=c.filter(x=>x[1][i]!=null),z=sum(q.map(x=>x[2]));return z?Math.round(sum(q.map(x=>x[1][i]*x[2]))/z):null}),p=[100,...av],x=i=>l+6+i*(W-l-30)/(p.length-1),y=v=>H-b-v/100*(H-b-t),q=p.map((v,i)=>v==null?null:[x(i),y(v),v,i]).filter(Boolean);
+  return `<svg height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Anteil noch aktiver Nutzer je Woche nach der Anmeldung">${grid(100,y,l,W,' %')}<polyline points="${q.map(z=>z[0]+','+z[1]).join(' ')}" fill="none" stroke="var(--b)" stroke-width="2.5" stroke-linejoin="round"/>${q.map(z=>`<g${tip(z[3]?`Nach ${n1(z[3],'Woche','Wochen')} sind noch ${z[2]} % aktiv`:'Alle neuen Konten')}><circle cx="${z[0]}" cy="${z[1]}" r="14" fill="transparent"/><circle cx="${z[0]}" cy="${z[1]}" r="4" fill="var(--b)"/></g>${[1,4,8].includes(z[3])?`<text class="v" x="${z[0]+(z[3]==1?10:0)}" y="${z[1]-(z[3]==1?6:12)}" text-anchor="${z[3]==1?'start':'middle'}">${z[2]} %</text>`:''}<text x="${z[0]}" y="${H-4}" text-anchor="middle">${z[3]||'Start'}</text>`).join('')}</svg>`},
+ days(el){const a=D.ai.questions,W=el.clientWidth,H=190,l=36,m=nice(Math.max(...a,4)),w=(W-l)/a.length,y=v=>H-24-v/m*(H-36);
+  return `<svg height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Coach-Fragen pro Tag">${grid(m,y,l,W)}${a.map((v,i)=>`<rect x="${l+i*w+1}" width="${Math.max(2,w-3)}" y="${y(v)}" height="${y(0)-y(v)}" rx="2" fill="var(--b)"${tip(i==a.length-1?`Heute: ${v}`:`Vor ${n1(a.length-1-i,'Tag','Tagen')}: ${v}`)}/>`).join('')}<text x="${l}" y="${H-4}">vor 4 Wochen</text><text x="${W}" y="${H-4}" text-anchor="end">heute</text></svg>`},
+ done(el){const a=D.done,W=el.clientWidth,H=230,l=28,b=26,m=8,g=(W-l)/a.length,bw=Math.min(24,g*.32),y=v=>H-b-v/m*(H-b-10);
+  return `<svg height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Geplante und erledigte Einheiten pro Woche">${grid(m,y,l,W)}${a.map((r,i)=>{const x=l+g*(i+.5);return `<g${tip(`${r[0]} geplant, im Schnitt ${nf(r[1])} erledigt`)}><rect x="${x-g/2}" y="0" width="${g}" height="${H-b}" fill="transparent"/><rect x="${x-bw-1}" width="${bw}" y="${y(r[0])}" height="${y(0)-y(r[0])}" rx="2" fill="var(--bl)"/><rect x="${x+1}" width="${bw}" y="${y(r[1])}" height="${y(0)-y(r[1])}" rx="2" fill="var(--b)"/></g><text x="${x}" y="${H-4}" text-anchor="middle">${r[0]}</text>`}).join('')}</svg>`}
+};
+const chart=k=>`<div data-draw="${k}"></div>`;
+
+// --- Alarme ---
+const st=a=>D.demo?done['a'+a.key]:a.state;
+const alarmText=a=>a.bad?`${esc(a.f)}: ${nf(a.rejected)} Versuche nach dem Limit`:`${esc(a.f)}: Limit von ${nf(a.limit)} ${{day:'am Tag',month:'im Monat',once:'Probeanfragen'}[a.kind]} erreicht`;
+const alarm=a=>`<div class="li al${a.bad&&!st(a)?' x':''}"><div><b>${alarmText(a)}</b><small>${esc(a.plan)}-Konto ${esc(a.id)}, ${esc(a.t)}${a.days?`, ${nf(sum(a.days))} Anfragen in 7 Tagen`:''}</small></div><div class="bt">${st(a)?`<button class="b" data-act="undo" data-key="${a.key}">${st(a)=='paused'?'Pausiert':'Erledigt'}, zurücknehmen</button>`:`<button class="b" data-act="ok" data-key="${a.key}">In Ordnung</button><button class="b${a.bad?' p':''}" data-act="pause" data-key="${a.key}"${tip('Das Konto kann dann keine KI-Funktionen mehr nutzen')}>KI sperren</button>`}</div></div>`;
+const openAlarms=()=>D.ai.alarms.filter(a=>!st(a)), openHints=()=>(D.hints||[]).filter((h,i)=>!done['h'+i]);
+
+const limits=()=>`<div class="tb"><table><thead><tr><th>Funktion</th><th class="w" aria-label="Verbrauch"></th><th>Wenigste</th><th>Üblich</th><th>Meiste</th><th>Limit</th><th>Am Limit</th></tr></thead><tbody>${D.ai.features[plan].map(f=>{const v=f[3],L=f[2],n=v.length,mx=Math.max(...v),md=n?median(v):0,h=v.filter(q=>q>=L).length;
+ return `<tr><td>${esc(f[0])}<small>${n1(n,'Konto','Konten')}, ${f[1]=='einmalig'?'einmalig':'pro '+f[1]}</small></td><td class="w"><div class="bar${h?' x':''}"${tip(n?`Üblich ${nf(md)}, meiste ${nf(mx)}, Limit ${nf(L)}`:'Noch keine Anfragen')}>${n?`<i style="width:${Math.min(100,mx/L*100)}%"></i><i style="width:${Math.min(100,md/L*100)}%"></i>`:''}</div></td><td>${n?nf(Math.min(...v)):'–'}</td><td>${n?nf(md):'–'}</td><td>${n?nf(mx):'–'}</td><td>${nf(L)}</td><td class="${h?'o':''}">${nf(h)}</td></tr>`}).join('')}</tbody></table></div>${leg([['b','Üblicher Nutzer (Median)'],['bl','Nutzer mit den meisten Anfragen'],['o','Jemand hat das Limit erreicht']])}`;
+const cost=()=>{const p=D.ai.cost/D.ai.budget*100;return `<div class="big">${D.ai.cost.toFixed(2).replace('.',',')} $ <small>von ${nf(D.ai.budget)} $</small></div><div class="mt${p>80?' w':''}"><i style="width:${Math.min(100,p)}%"></i></div><p class="no">${Math.round(p)} % des Monatsbudgets verbraucht</p>`};
+const funnel=()=>D.funnel&&`<div class="fu">${D.funnel.map((f,i)=>`<span>${esc(f[0])}</span><i style="width:${f[1]/D.funnel[0][1]*100}%"></i><b>${nf(f[1])}<small>${Math.round(f[1]/D.funnel[0][1]*100)} %</small></b>`).join('')}</div>`;
+const todo=()=>{const a=openAlarms(),bad=a.filter(x=>x.bad),h=openHints(),e=D.errors[0],f=(D.feedback||[]).filter(x=>x.status=='neu'||x.status=='new').length,o=[];
+ if(bad.length)o.push(['ki',n1(bad.length,'Konto fragt','Konten fragen')+' trotz Limit weiter an','Verdacht auf Missbrauch',1]);
+ if(a.length-bad.length)o.push(['ki',n1(a.length-bad.length,'Premium-Konto ist','Premium-Konten sind')+' am Limit','Prüfen, ob das Limit passt']);
+ if(f)o.push(['nutzer',n1(f,'neue Nachricht','neue Nachrichten')+' von Nutzern','Ideen und Fehler']);
+ if(e)o.push(['nutzer',`App-Fehler: ${esc(e[0])}`,`auf ${n1(e[1],'Gerät','Geräten')} in 30 Tagen`]);
+ if(h.length)o.push(['hinweise',n1(h.length,'neuer Vorschlag','neue Vorschläge')+' aus den Daten','Übernehmen oder verwerfen']);
+ return o.map(x=>`<a class="li${x[3]?' x':''}" href="#${x[0]}"><div><b>${x[1]}</b><small>${x[2]}</small></div></a>`).join('')||none('Gerade ist nichts zu tun.')};
+const DAYS=['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
+const consent=()=>cell(12,'Zustimmung zur Auswertung','Trainingsdaten zählen nur von Nutzern, die zugestimmt haben.',`<div class="big">${nf(D.consent)} <small>von ${nf(D.total)} Konten</small></div><div class="mt"><i style="width:${D.consent/Math.max(1,D.total)*100}%"></i></div>`,'e');
+
+const V={
+uebersicht:['Übersicht',()=>Object.keys(M).map((k,i)=>{const c=change(k);return `<button class="k${i==3?' e':''}" style="--s:3" data-metric="${k}" aria-pressed="${k==metric}"><span class="l">${M[k][0]}</span><strong>${c[0]==null?'–':nf(c[0])}</strong>${c[1]}</button>`}).join('')
+ +cell(12,`${M[metric][0]} pro Woche`,M[metric][1],chart('main'),'e')
+ +cell(6,'Zu erledigen','',todo())
+ +(D.funnel?cell(6,'Vom Konto zum Kauf','Neue Konten der letzten 4 Wochen',funnel(),'e'):cell(6,'KI-Kosten in diesem Monat','',cost(),'e'))],
+nutzer:['Nutzer',()=>cell(5,'Wie viele bleiben dabei?','Anteil noch aktiver Nutzer, Wochen nach der Anmeldung',D.cohorts.length?chart('keep'):none('Die Zählung läuft seit dem 28.12. Die ersten Werte kommen nach einer vollen Woche.'))
+ +cell(7,'Nach Startwoche','So viel Prozent waren in der jeweiligen Woche noch aktiv',D.cohorts.length?heat(62,[1,2,3,4,5,6,7,8],D.cohorts,70,v=>v+' %',(r,c,v)=>`Start am ${r}: in Woche ${c} noch ${v} % aktiv`)+'<p class="ax">Woche nach der Anmeldung</p>':'','e')
+ +cell(5,'Nachrichten von Nutzern','',(D.feedback||[]).length?D.feedback.slice(0,6).map(f=>`<div class="li"><div><b>${esc(f.title||f.body)}</b>${f.title?`${esc(f.body)}`:''}<small>${({idea:'Idee',bug:'Fehler',feedback:'Rückmeldung'})[f.kind]||esc(f.kind)}, ${esc(f.day)}</small></div></div>`).join(''):none('Noch keine Nachrichten.'))
+ +cell(4,'Downloads nach Land','Letzte 90 Tage',hb(D.countries.map(c=>[land(c[0]),c[1]])))+cell(3,'App-Fehler','Betroffene Geräte in 30 Tagen',D.errors.length?hb(D.errors):none('Keine Fehler.'),'e')],
+training:['Training',()=>!D.outcome?consent()+cell(12,'Training','',none('Sobald genug Nutzer zugestimmt haben, steht hier, wann sie trainieren, was sie auslassen und was ihnen zu schwer ist.'),'e'):
+ kpi('Einheiten erledigt',D.outcome[0]+D.outcome[1]+' %','von allen geplanten')+kpi('An einem anderen Tag',D.outcome[1]+' %','von allen geplanten')+kpi('Ausgelassen',D.outcome[2]+' %','von allen geplanten')+kpi('Haben zugestimmt',Math.round(D.consent/D.total*100)+' %',`${nf(D.consent)} von ${nf(D.total)} Konten`,'e')
+ +cell(5,'Geplant und erledigt','Einheiten pro Woche, nach Größe des Plans',chart('done')+leg([['bl','Geplant'],['b','Wirklich erledigt']]))
+ +cell(7,'Wann wird trainiert?','Anteil der Einheiten eines Tages nach Uhrzeit',heat(84,['6','8','10','12','14','16','18','20'],DAYS.map((d,i)=>[d,D.when[i]]),Math.max(...D.when.flat(),1),v=>v+' %',(r,c,v)=>`${r} ab ${c} Uhr: ${v} % der Einheiten`)+'<p class="ax">Beginn, Uhr</p>','e')
+ +cell(5,'War es zu schwer?','Bewertung nach der Einheit',`<div class="hb">${D.feel.map(r=>`<span>${esc(r[0])}</span><div class="st"${tip(`${r[1]} % zu leicht, ${r[2]} % passend, ${r[3]} % zu schwer`)}><i style="background:var(--bl);width:${r[1]}%"></i><i style="background:var(--soft);width:${r[2]}%"></i><i style="background:var(--o);width:${r[3]}%"></i></div><b>${r[3]} %</b>`).join('')}</div>${leg([['bl','Zu leicht'],['soft','Passend'],['o','Zu schwer']])}`)
+ +cell(4,'Was wird am Plan geändert?','Änderungen in 4 Wochen',hb(D.edits))+cell(3,'Sportarten','Anteil der Nutzer',hb(D.sports,' %',100),'e')],
+ki:['KI und Limits',()=>cell(8,'Anfragen pro Nutzer',`${plan=='p'?'Premium-Mitglieder':'Nutzer ohne Premium'}, verglichen mit dem Limit`,limits(),'',seg('plan',[['p','Premium'],['g','Gratis']],plan))
+ +cell(4,'KI-Kosten in diesem Monat','',cost()+(D.ai.accepted[0]?`<div style="margin-top:34px"><h2>Vorschläge des Coachs</h2><div class="big" style="margin-top:12px">${Math.round(D.ai.accepted[1]/D.ai.accepted[0]*100)} % <small>übernommen</small></div><div class="mt"><i style="width:${D.ai.accepted[1]/D.ai.accepted[0]*100}%"></i></div><p class="no">${nf(D.ai.accepted[1])} von ${nf(D.ai.accepted[0])} in geteilten Chats</p></div>`:''),'e')
+ +cell(12,'Alarme','Konten, die in den letzten 7 Tagen an ein Limit gestoßen sind',D.ai.alarms.length?D.ai.alarms.map(alarm).join(''):none('Niemand hat ein Limit erreicht.'),'e')
+ +cell(D.ai.topics?7:12,'Fragen an den Coach',`${nf(sum(D.ai.questions))} in 4 Wochen`,chart('days'),D.ai.topics?'':'e')+(D.ai.topics?cell(5,'Worum geht es?','Anteil der Fragen',hb(D.ai.topics,' %'),'e'):'')
+ +cell(12,'Geteilte Chats','Nur mit Erlaubnis und ohne Namen',D.ai.chats.map(c=>`<div class="ch"><p>${esc(c[0])}</p><p>${esc(c[1])}</p></div>`).join('')||none('Noch keine geteilten Chats.'),'e')],
+hinweise:['Vorschläge',()=>(D.hints||[]).map((h,i)=>`<section class="c e" style="--s:12"><div class="hi"><div><h2>${esc(h.t)}</h2><p>${esc(h.n)}</p><p class="s"><b>Vorschlag</b>${esc(h.d)}</p></div><div><p class="cp">${esc(h.c)}</p>${hb(h.b,h.u,0,0)}</div><div class="bt">${done['h'+i]?`<button class="b" data-hint="${i}" data-v="">${done['h'+i]}, zurücknehmen</button>`:`<button class="b p" data-hint="${i}" data-v="Übernommen">Übernehmen</button><button class="b" data-hint="${i}" data-v="Verworfen">Verwerfen</button>`}</div></div></section>`).join('')||cell(12,'Vorschläge','',none('Ab 30 Nutzern, die der Auswertung zugestimmt haben, stehen hier jeden Montag Vorschläge.'),'e')]
+};
+const cur=()=>V[location.hash.slice(1)]?location.hash.slice(1):'uebersicht';
+const draw=()=>document.querySelectorAll('[data-draw]').forEach(e=>{e.innerHTML=draws[e.dataset.draw](e)});
+const show=()=>{const k=cur(),n={ki:openAlarms().length,hinweise:openHints().length};$('tip').hidden=true;$('state').textContent=D.demo?'Beispielzahlen':'Stand '+D.stand;$('title').textContent=V[k][0];
+ $('range').innerHTML=k=='uebersicht'?`<span>Vergleich mit dem Zeitraum davor</span>${seg('range',[[4,'4 Wochen'],[12,'12 Wochen']],range)}`:'';
+ $('nav').innerHTML=Object.keys(V).map(x=>`<a href="#${x}"${x==k?' aria-current="page"':''}>${V[x][0]}${n[x]?`<i>${n[x]}</i>`:''}</a>`).join('');$('main').innerHTML=V[k][1]();const c=$('nav').querySelector('[aria-current]');$('nav').scrollLeft=c.offsetLeft-60;draw()};
+window.cockpitShow=d=>{D=d;show()};
+addEventListener('hashchange',()=>{if(D){show();scrollTo(0,0)}});
+let w=innerWidth;addEventListener('resize',()=>{if(D&&innerWidth!=w){w=innerWidth;draw()}});
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!D)return;const d=b.dataset,again=q=>{show();document.querySelector(q)?.focus()};
+ if(d.metric){metric=d.metric;again(`[data-metric=${metric}]`)}
+ else if(d.range){range=+d.range;again(`[data-range="${range}"]`)}
+ else if(d.plan){plan=d.plan;again(`[data-plan=${plan}]`)}
+ else if(d.hint){done['h'+d.hint]=d.v;show()}
+ else if(d.act){if(D.demo){done['a'+d.key]={ok:'ok',pause:'paused',undo:''}[d.act];show()}else{b.disabled=true;await window.cockpitAct?.(+d.key,d.act)}}});
+const mv=e=>{const t=e.target.closest?.('[data-t]'),p=$('tip');p.hidden=!t;if(t){p.textContent=t.dataset.t;const r=p.getBoundingClientRect();p.style.left=Math.max(6,Math.min(e.clientX+12,innerWidth-r.width-6))+'px';p.style.top=Math.max(6,e.clientY-r.height-10)+'px'}};
+addEventListener('pointermove',mv);addEventListener('pointerdown',mv);
+if(D)show();
+document.fonts?.ready.then(()=>D&&draw());
+}
