@@ -93,10 +93,10 @@ async function load() {
     throw error;
   }
   // Planung, in der App gezählte Limits, Coach und Vorschläge; fehlt ein Teil, bleibt der Rest trotzdem sichtbar
-  const [training, coach, hints] = await Promise.all(['admin_training', 'admin_coach', 'admin_hints'].map((f) => sb.rpc(f).then((r) => r.data, () => null)));
+  const [training, coach, hints, acc] = await Promise.all(['admin_training', 'admin_coach', 'admin_hints', 'admin_accounts'].map((f) => sb.rpc(f).then((r) => r.data, () => null)));
   document.body.classList.remove('out');
   box.innerHTML = '';
-  window.cockpitShow({ ...data, ...training, ...hints, ai: { ...data.ai, ...coach } });
+  window.cockpitShow({ ...data, ...training, ...hints, acc, ai: { ...data.ai, ...coach } });
 }
 async function next() {
   const { data } = await sb.auth.getSession();
@@ -110,6 +110,7 @@ const act = async (name, args) => {
   if (error) alert('Das hat nicht geklappt. Versuche es noch einmal.');
   await load().catch(() => {});
 };
+window.cockpitAccount = (p_key) => sb.rpc('admin_account', { p_key }).then((r) => r.data);
 window.cockpitAct = (p_key, p_action) => act('admin_alarm', { p_key, p_action });
 window.cockpitHint = (p_key, p_state) => act('admin_hint', { p_key, p_state });
 document.getElementById('logout').onclick = logout;
