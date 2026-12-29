@@ -1,21 +1,24 @@
-// Anmeldung am Admin-Cockpit: Code per E-Mail, danach Code aus der Authenticator-App. Ob ein Konto hinein darf, entscheidet
+// Anmeldung am Admin-Cockpit: E-Mail und Passwort wie in der App, danach Code aus der Authenticator-App. Ob ein Konto hinein darf, entscheidet
 // allein die Datenbank (admin_cockpit in fitness-planning, supabase/migrations/20261228220000_admin_cockpit.sql).
 // Der Schlüssel unten ist der öffentliche der App und gibt keine Daten frei.
-{
-const sb = supabase.createClient('https://hfnzwxhqnhpothrzcjwv.supabase.co', 'sb_publishable_zHRzlXAJHWIrt8KkHDDoQw_YmzUCWi3', { auth: { detectSessionInUrl: false, storageKey: 'ironmiles-cockpit' } });
+// In einem fremden Rahmen startet die Seite nicht. Die Anmeldung endet, wenn der Tab geschlossen wird.
+if (window.top === window.self) {
+// Reste der früheren Anmeldung, die im Browser gespeichert blieb
+localStorage.removeItem('ironmiles-cockpit');
+const sb = supabase.createClient('https://hfnzwxhqnhpothrzcjwv.supabase.co', 'sb_publishable_zHRzlXAJHWIrt8KkHDDoQw_YmzUCWi3', { auth: { detectSessionInUrl: false, storageKey: 'ironmiles-cockpit', storage: sessionStorage } });
 const box = document.getElementById('login');
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const NET = 'Das hat nicht geklappt. Prüfe deine Verbindung und versuche es noch einmal.';
 
 /** Ein Schritt der Anmeldung: Überschrift, Text, ein Feld. `send` gibt eine Fehlermeldung zurück oder nichts. */
-function step({ title, text, extra = '', label, input, button, send, back }) {
+function step({ title, text, extra = '', before = '', label, input, button, send, back }) {
   document.body.classList.add('out');
-  box.innerHTML = `<h1>${title}</h1><p>${text}</p>${extra}<form novalidate><label for="f">${label}</label><input id="f" ${input} required><p class="err" role="alert" hidden></p><button class="b p">${button}</button></form>${back ? `<button class="t">${back.label}</button>` : ''}`;
-  const form = box.querySelector('form'), err = box.querySelector('.err'), btn = form.querySelector('button'), field = box.querySelector('input');
-  field.focus();
+  box.innerHTML = `<h1>${title}</h1><p>${text}</p>${extra}<form novalidate>${before}<label for="f">${label}</label><input id="f" ${input} required><p class="err" role="alert" hidden></p><button class="b p">${button}</button></form>${back ? `<button class="t">${back.label}</button>` : ''}`;
+  const form = box.querySelector('form'), err = box.querySelector('.err'), btn = form.querySelector('button'), field = box.querySelector('#f');
+  box.querySelector('input').focus();
   form.onsubmit = async (e) => {
     e.preventDefault();
-    const v = field.value.trim();
+    const v = field.type === 'password' ? field.value : field.value.trim();
     if (!v) return field.focus();
     btn.disabled = true;
     err.hidden = true;
@@ -32,24 +35,16 @@ function step({ title, text, extra = '', label, input, button, send, back }) {
 const CODE = 'inputmode="numeric" autocomplete="one-time-code" maxlength="10"';
 const digits = (v) => v.replace(/\D/g, '');
 
-function askMail() {
+function askLogin() {
   step({
-    title: 'Admin-Cockpit', text: 'Du bekommst einen Code per E-Mail.', label: 'E-Mail-Adresse', input: 'type="email" autocomplete="email"', button: 'Code senden',
-    send: async (email) => {
-      const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+    title: 'Admin-Cockpit', text: 'Melde dich mit deinem IronMiles-Konto an.',
+    before: '<label for="mail">E-Mail-Adresse</label><input id="mail" type="email" autocomplete="username" required>',
+    label: 'Passwort', input: 'type="password" autocomplete="current-password"', button: 'Weiter',
+    send: async (password) => {
+      const email = box.querySelector('#mail').value.trim();
+      const { error } = await sb.auth.signInWithPassword({ email, password });
       if (error?.status === 429) return 'Zu viele Versuche. Warte eine Minute.';
-      // Ob es das Konto gibt, verrät die Seite nicht
-      if (error && !(error.status >= 400 && error.status < 500)) return NET;
-      askMailCode(email);
-    },
-  });
-}
-function askMailCode(email) {
-  step({
-    title: 'Code eingeben', text: `Der Code ist an ${esc(email)} unterwegs, falls es dort ein Konto gibt.`, label: 'Code aus der E-Mail', input: CODE, button: 'Weiter', back: { label: 'Andere Adresse', go: askMail },
-    send: async (code) => {
-      const { error } = await sb.auth.verifyOtp({ email, token: digits(code), type: 'email' });
-      if (error) return 'Der Code stimmt nicht oder ist abgelaufen.';
+      if (error) return error.status >= 400 && error.status < 500 ? 'E-Mail-Adresse oder Passwort stimmt nicht.' : NET;
       await next();
     },
   });
@@ -105,7 +100,7 @@ async function load() {
 }
 async function next() {
   const { data } = await sb.auth.getSession();
-  if (!data.session) return askMail();
+  if (!data.session) return askLogin();
   await load();
 }
 const start = () => next().catch(() => stop('Die Zahlen ließen sich nicht laden.'));
