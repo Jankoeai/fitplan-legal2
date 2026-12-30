@@ -15,7 +15,7 @@
   try { var alt = JSON.parse(localStorage.getItem('planer')); if (alt && ZIEL[alt.ziel] && SPORT[alt.sport] && Array.isArray(alt.tage)) st = alt; } catch (e) {}
 
   function text(k) {
-    var rad = st.sport === 'rad', mix = st.sport === 'beides';
+    var hyrox = st.ziel === 'hyrox', rad = st.sport === 'rad' && !hyrox, mix = st.sport === 'beides' || (st.sport === 'rad' && hyrox);
     return {
       B: ['Kraft: Beine', '3 bis 4 schwere Übungen, zum Beispiel Kniebeuge und Kreuzheben, 45 bis 60 Minuten'],
       G: ['Kraft: ganzer Körper', 'Kniebeuge, Kreuzheben, Rudern und Drücken, 45 bis 60 Minuten'],
@@ -81,7 +81,7 @@
     out.innerHTML = '<ul class="woche">' + w.map(function (k, d) {
       var x = k && text(k);
       return '<li><b>' + T[d] + '</b><div>' + (x ? '<b>' + x[0] + '</b><span>' + x[1] + '</span>' : '<span class="frei">frei</span>') + '</div></li>';
-    }).join('') + '</ul>' + (h ? '<p>' + h + '</p>' : '') + (st.tage.length === 7 ? '<p>Ein Tag bleibt frei, damit du dich erholst.</p>' : '');
+    }).join('') + '</ul>' + (h ? '<p>' + h + '</p>' : '') + (st.ziel === 'hyrox' && st.sport === 'rad' ? '<p>Bei Hyrox läufst du mindestens die Hälfte der Zeit. Deshalb bleiben Intervalle und lange Einheit beim Laufen, nur die lockere Einheit wird zur Radfahrt.</p>' : '') + (st.tage.length === 1 ? '<p>Mit einem zweiten Tag kannst du Kraft und Ausdauer trainieren.</p>' : '') + (st.tage.length === 7 ? '<p>Ein Tag bleibt frei, damit du dich erholst.</p>' : '');
   }
 
   function knoepfe(id, typ, liste, an, wechsel) {
