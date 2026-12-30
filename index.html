@@ -60,6 +60,9 @@ section{padding:104px 0}
 .intro{max-width:22em;font-size:clamp(24px,3vw,38px);font-weight:600;line-height:1.22;letter-spacing:-.015em}
 .intro em{font-style:normal;color:var(--accent);display:block;margin-top:.3em}
 
+.ziele{background:var(--ink);color:#fff}
+.kopf h2{font-size:clamp(32px,4.4vw,54px);line-height:1.06;text-wrap:balance}
+.kopf p{font-size:20px;line-height:1.5;color:#AEB4C0;margin-top:20px}
 .sport{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:56px}
 .sport a{display:flex;flex-direction:column;justify-content:flex-end;aspect-ratio:3/4;border-radius:18px;overflow:hidden;padding:22px;color:#fff;text-decoration:none}
 .sport h3{font-size:30px;letter-spacing:-.02em}
@@ -142,6 +145,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 26px;margin-bottom:14px}
  .feat{grid-template-columns:1fr;gap:40px}
  .feat.flip .txt{order:0}
  .feat+.feat{margin-top:88px}
+ .kopf p{font-size:18px} .sport{margin-top:40px}
  .zahl{grid-template-columns:1fr;gap:10px}
  .preise{grid-template-columns:1fr}
  header.top .btn{display:none}
@@ -176,9 +180,9 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 26px;margin-bottom:14px}
 </div>
 
 <main>
-<section>
+<section class="ziele">
  <div class="wrap">
-  <p class="intro">IronMiles bringt dich für deinen nächsten Wettkampf in Höchstform. <em>Mit Kraft und Ausdauer in einem Trainingsplan, auf Basis aktueller sportmedizinischer Studien.</em></p>
+  <div class="kopf"><h2>IronMiles bringt dich für deinen nächsten Wettkampf in Höchstform.</h2><p>Mit Kraft und Ausdauer in einem Trainingsplan, auf Basis aktueller sportmedizinischer Studien.</p></div>
   <div class="sport">
    <a class="foto" style="background-image:url(assets/foto-hyrox.jpg)" href="#plan"><h3>Hyrox</h3><p>Laufen, Kraft und Stationen, bis du bereit für den Renntag bist.</p></a>
    <a class="foto" style="background-image:url(assets/foto-marathon.jpg)" href="#plan"><h3>Marathon</h3><p>Woche für Woche länger laufen und erholt am Start stehen.</p></a>
@@ -296,7 +300,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 26px;margin-bottom:14px}
  var d=document,r=d.documentElement;
  if(!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  r.classList.add('js');
- var els=d.querySelectorAll('.intro,.sport a,.feat .txt,.feat .phone,.dark h2,.dark .lead,.zahl,main>section:not(.soft):not(.dark) h2,.preis,.ende h2,.ende p,.ende .badge');
+ var els=d.querySelectorAll('.kopf,.sport a,.feat .txt,.feat .phone,.dark h2,.dark .lead,.zahl,main>section:not(.soft):not(.dark) h2,.preis,.ende h2,.ende p,.ende .badge');
  els.forEach(function(e){
   e.classList.add('zeig');
   var i=Array.prototype.indexOf.call(e.parentNode.children,e);
